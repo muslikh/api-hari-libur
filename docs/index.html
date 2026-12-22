@@ -70,6 +70,8 @@ curl -s https://muslikh.github.io/api-hari-libur/api/2026/12/25.json</pre>
       <label class="muted">Bulan</label><select id="month">
         <option value="">semua</option></select>
       <button id="go">Tampilkan</button>
+      <button id="copy" title="copy JSON ke clipboard">Copy JSON</button>
+      <button id="dl" title="unduh file .json">Download JSON</button>
     </div>
     <div id="out" style="margin-top:12px"></div>
   </div>
@@ -102,14 +104,41 @@ async function jget(u){ const r = await fetch(u); if(!r.ok) throw new Error(r.st
     const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,"0"), dd = String(d.getDate()).padStart(2,"0");
     jget(`${BASE}/api/${y}/${m}/${dd}.json`).then(t => chip($("#chip-tomorrow"), t)).catch(()=>{});
   }
-  $("#go").onclick = async () => {
+  let last = { url: "", data: null, fname: "hari-libur.json" };
+
+  async function load() {
     const y = ys.value, m = $("#month").value;
     const url = m ? `${BASE}/api/${y}/${m}.json` : `${BASE}/api/${y}.json`;
     const data = await jget(url);
+    last = { url, data, fname: m ? `hari-libur-${y}-${m}.json` : `hari-libur-${y}.json` };
     const rows = data.map(h => `<tr><td><code>${h.date}</code></td><td>${h.name}</td><td>${h.is_national_holiday ? '<span class="badge b-ok">libur nasional</span>' : '<span class="badge b-no">cuti bersama</span>'}</td></tr>`).join("");
     $("#out").innerHTML = `<p class="muted">${data.length} entri dari <code>${url.replace(BASE, "")}</code></p><table><tr><th>tanggal</th><th>nama</th><th>status</th></tr>${rows || '<tr><td colspan="3" class="muted">kosong</td></tr>'}</table>`;
+  }
+  $("#go").onclick = load;
+
+  $("#copy").onclick = async () => {
+    if (!last.data) return;
+    const txt = JSON.stringify(last.data, null, 2);
+    try { await navigator.clipboard.writeText(txt); flash("JSON tersalin ✓"); }
+    catch (e) {
+      const t = document.createElement("textarea");
+      t.value = txt; document.body.append(t); t.select();
+      document.execCommand("copy"); t.remove(); flash("JSON tersalin ✓");
+    }
   };
-  $("#go").click();
+  $("#dl").onclick = () => {
+    if (!last.data) return;
+    const blob = new Blob([JSON.stringify(last.data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = last.fname; a.click();
+    URL.revokeObjectURL(a.href); flash(`terunduh: ${last.fname}`);
+  };
+  function flash(msg) {
+    const el = document.createElement("span");
+    el.className = "badge b-ok"; el.textContent = msg;
+    $("#out").prepend(el); setTimeout(() => el.remove(), 2500);
+  }
+  load();
 })();
 </script>
 </body>
