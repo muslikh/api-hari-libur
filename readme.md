@@ -7,12 +7,13 @@ Ini port static dari [aplikasi Deno + Hono asli](https://github.com/radyakaze/ap
 ## Kenapa static?
 
 GitHub Pages tidak bisa menjalankan Deno/Hono, jadi endpoint dinamis diubah jadi
-file JSON pra-generate per tahun/bulan/tanggal, di-regenerate otomatis setiap hari
-oleh GitHub Actions (`.github/workflows/update-and-deploy.yml`).
+file JSON pra-generate per tahun/bulan/tanggal, di-regenerate dari folder
+`docs/` di branch `main` — update data bisa manual (`python3 generate.py --out docs`) atau
+diotomasi lewat cron (lihat `workflow-disabled/` untuk versi GitHub Actions).
 
 ## Endpoint
 
-Base URL: `https://radyakaze.github.io/api-hari-libur`
+Base URL: `https://muslikh.github.io/api-hari-libur`
 
 | Path | Isi |
 |---|---|

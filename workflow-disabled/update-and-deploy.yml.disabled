@@ -30,7 +30,7 @@ jobs:
           python3 generate.py --years $((Y-2)) $((Y-1)) $Y $((Y+1)) --out site
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: docs
 
   deploy:
     needs: build
