@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Hari Libur Indonesia — Static Edition</title>
+<meta name="description" content="REST API hari libur Indonesia (static JSON di GitHub Pages) — data dari tanggalans.com">
+<style>
+:root{--bg:#0b0f14;--card:#121822;--line:#1f2937;--txt:#e5e7eb;--dim:#94a3b8;--acc:#38bdf8;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.6 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:28px 18px 64px}
+h1{font-size:26px;margin:0 0 4px}
+h1 span{color:var(--acc)}
+p.lead{color:var(--dim);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:14px 0}
+h2{font-size:16px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+code,pre{font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre{background:#0a0e13;border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;margin:8px 0}
+a{color:var(--acc);text-decoration:none}
+a:hover{text-decoration:underline}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--dim);font-weight:600}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select,button{background:#0a0e13;border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:8px 12px;font:inherit}
+button{cursor:pointer;border-color:var(--acc);color:var(--acc)}
+button:hover{background:rgba(56,189,248,.12)}
+.badge{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:600}
+.b-ok{background:rgba(52,211,153,.15);color:var(--ok)}
+.b-no{background:rgba(248,113,113,.14);color:var(--bad)}
+.muted{color:var(--dim);font-size:13px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px;color:var(--dim)}
+footer{margin-top:34px;color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>API Hari Libur <span>Indonesia</span></h1>
+  <p class="lead">Static JSON API di GitHub Pages — data di-scrape dari <a href="https://www.tanggalans.com" target="_blank" rel="noopener">tanggalans.com</a>, di-regenerate otomatis tiap hari oleh GitHub Actions.</p>
+
+  <div class="card">
+    <h2>Base URL</h2>
+    <pre id="base-url">https://radyakaze.github.io/api-hari-libur</pre>
+    <div class="chips">
+      <span class="chip" id="chip-today">memuat…</span>
+      <span class="chip" id="chip-tomorrow">memuat…</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Endpoint</h2>
+    <table>
+      <tr><th>Path</th><th>Isi</th></tr>
+      <tr><td><code>/api/index.json</code></td><td>metadata: daftar tahun + status hari ini</td></tr>
+      <tr><td><code>/api/{tahun}.json</code></td><td>semua hari libur setahun</td></tr>
+      <tr><td><code>/api/{tahun}/{bulan}.json</code></td><td>filter per bulan (01–12)</td></tr>
+      <tr><td><code>/api/{tahun}/{bulan}/{tanggal}.json</code></td><td>status satu hari</td></tr>
+      <tr><td><code>/api/latest.json</code></td><td>status hari ini (dibuat ulang tiap hari oleh Actions)</td></tr>
+    </table>
+    <pre>curl -s https://radyakaze.github.io/api-hari-libur/api/2026.json
+curl -s https://radyakaze.github.io/api-hari-libur/api/2026/12/25.json</pre>
+  </div>
+
+  <div class="card">
+    <h2>Coba langsung</h2>
+    <div class="controls">
+      <label class="muted">Tahun</label><select id="year"></select>
+      <label class="muted">Bulan</label><select id="month">
+        <option value="">semua</option></select>
+      <button id="go">Tampilkan</button>
+    </div>
+    <div id="out" style="margin-top:12px"></div>
+  </div>
+
+  <footer>
+    Port static dari <a href="https://github.com/radyakaze/api-hari-libur" target="_blank" rel="noopener">radyakaze/api-hari-libur</a>
+    (Deno + Hono) — generator Python + GitHub Actions cron harian. Data &copy; tanggalans.com.
+  </footer>
+</div>
+<script>
+const BASE = location.origin + location.pathname.replace(/\/(index\.html)?$/, "");
+const MONTHS = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const $ = s => document.querySelector(s);
+document.getElementById("base-url").textContent = BASE;
+
+async function jget(u){ const r = await fetch(u); if(!r.ok) throw new Error(r.status); return r.json(); }
+
+(async () => {
+  const idx = await jget(BASE + "/api/index.json").catch(() => null);
+  const years = idx ? idx.years : [new Date().getFullYear()];
+  const ys = $("#year"); years.slice().reverse().forEach(y => { const o = document.createElement("option"); o.value = o.textContent = y; ys.append(o); });
+  for (let m = 1; m <= 12; m++) { const o = document.createElement("option"); o.value = String(m).padStart(2, "0"); o.textContent = MONTHS[m-1]; $("#month").append(o); }
+  const fmt = (d) => { const c = idx && idx.today ? idx.today.date : new Date().toISOString().slice(0,10); return d; };
+  if (idx && idx.today) {
+    const chip = (el, day) => { el.innerHTML = day.is_holiday
+      ? `<b>${day.date}</b> — libur: ${day.holiday_list.join(", ")}`
+      : `<b>${day.date}</b> — bukan hari libur`; el.className = "chip " + (day.is_holiday ? "" : "chip"); };
+    chip($("#chip-today"), idx.today);
+    const d = new Date(idx.today.date + "T00:00:00+07:00"); d.setDate(d.getDate() + 1);
+    const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,"0"), dd = String(d.getDate()).padStart(2,"0");
+    jget(`${BASE}/api/${y}/${m}/${dd}.json`).then(t => chip($("#chip-tomorrow"), t)).catch(()=>{});
+  }
+  $("#go").onclick = async () => {
+    const y = ys.value, m = $("#month").value;
+    const url = m ? `${BASE}/api/${y}/${m}.json` : `${BASE}/api/${y}.json`;
+    const data = await jget(url);
+    const rows = data.map(h => `<tr><td><code>${h.date}</code></td><td>${h.name}</td><td>${h.is_national_holiday ? '<span class="badge b-ok">libur nasional</span>' : '<span class="badge b-no">cuti bersama</span>'}</td></tr>`).join("");
+    $("#out").innerHTML = `<p class="muted">${data.length} entri dari <code>${url.replace(BASE, "")}</code></p><table><tr><th>tanggal</th><th>nama</th><th>status</th></tr>${rows || '<tr><td colspan="3" class="muted">kosong</td></tr>'}</table>`;
+  };
+  $("#go").click();
+})();
+</script>
+</body>
+</html>

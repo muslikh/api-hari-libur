@@ -1,57 +1,52 @@
-# API Hari Libur Indonesia
+# API Hari Libur Indonesia — GitHub Pages Edition
 
-This repository contains a Deno-based API application that provides information
-about public holidays in Indonesia. The holiday data is sourced from
-[tanggalans.com](https://www.tanggalans.com/), offering up-to-date and accurate
-information.
+Static JSON API hari libur Indonesia, di-hosting gratis di **GitHub Pages**.
+Ini port static dari [aplikasi Deno + Hono asli](https://github.com/radyakaze/api-hari-libur)
+(masih ada di branch `main` repo ini) — sumber data sama: [tanggalans.com](https://www.tanggalans.com/).
 
-## Usage
+## Kenapa static?
 
-### Prerequisites
+GitHub Pages tidak bisa menjalankan Deno/Hono, jadi endpoint dinamis diubah jadi
+file JSON pra-generate per tahun/bulan/tanggal, di-regenerate otomatis setiap hari
+oleh GitHub Actions (`.github/workflows/update-and-deploy.yml`).
 
-Ensure that you have Deno installed on your machine. You can install Deno by
-following the instructions on the official Deno website:
-[Deno Installation](https://deno.land/#installation).
+## Endpoint
 
-### Getting Started
+Base URL: `https://radyakaze.github.io/api-hari-libur`
 
-1. Clone the repository:
+| Path | Isi |
+|---|---|
+| `/api/index.json` | metadata (daftar tahun + status hari ini) |
+| `/api/{tahun}.json` | semua hari libur setahun |
+| `/api/{tahun}/{bulan}.json` | filter per bulan (`01`–`12`) |
+| `/api/{tahun}/{bulan}/{tanggal}.json` | status satu hari |
+| `/api/latest.json` | status hari ini (dibuat ulang tiap hari) |
 
-   ```bash
-   git clone https://github.com/radyakaze/api-hari-libur.git
-   ```
+Bentuk respons mengikuti API asli:
 
-2. Change into the project directory:
+```json
+// /api/{tahun}.json
+[{"date":"2026-01-01","name":"Tahun Baru 2026 Masehi","is_national_holiday":true}]
 
-   ```bash
-   cd api-hari-libur
-   ```
+// /api/{tahun}/{bulan}/{tanggal}.json
+{"date":"2026-01-01","is_holiday":true,"is_national_holiday":true,"holiday_list":["Tahun Baru 2026 Masehi"]}
+```
 
-3. Run the application:
+Catatan: `/api/today` dan `/api/tomorrow` versi dinamis diganti `/api/latest.json`
+(hari ini) — untuk besok, hitung dari tanggal hari ini, atau pakai endpoint tanggal langsung.
 
-   ```bash
-   deno task dev
-   ```
+## Regenerate manual
 
-   This command will start the Deno application, and the API will be accessible
-   at `http://localhost:8000`.
+```bash
+python3 generate.py --years 2024 2025 2026 2027 --out site
+```
 
-### API Demo
+## Develop (aplikasi Deno asli)
 
-You can also explore a live demo of the API at
-[libur.deno.dev](https://libur.deno.dev).
+```bash
+deno task dev   # http://localhost:8000
+```
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
-for details.
-
-## Acknowledgments
-
-- The holiday data is sourced from [tanggalans.com](https://www.tanggalans.com/).
-- Special thanks to the Deno community for providing a robust and secure
-  runtime.
-
-Feel free to contribute to this project or use it in your applications! If you
-encounter any issues or have suggestions for improvement, please open an issue
-on GitHub.
+MIT — lihat [LICENSE](LICENSE).
